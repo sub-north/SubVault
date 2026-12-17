@@ -1,0 +1,181 @@
+@import "tailwindcss";
+@theme {
+  --color-teal-50: #f5efff;
+  --color-teal-100: #eadeff;
+  --color-teal-200: #dac2ff;
+  --color-teal-300: #c5a1f6;
+  --color-teal-400: #b58bea;
+  --color-teal-500: #9c6edb;
+  --color-teal-600: #7440af;
+  --color-teal-700: #5f348e;
+  --color-teal-800: #4a2a70;
+  --color-teal-900: #392257;
+  --color-teal-950: #281838;
+  --color-slate-950: #100e15;
+  --color-slate-900: #191420;
+  --color-slate-800: #30263d;
+  --color-slate-700: #493853;
+}
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-sans: "Plus Jakarta Sans", "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: "JetBrains Mono", "Cascadia Mono", "SF Mono", ui-monospace, SFMono-Regular, monospace;
+  }
+
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    margin: 0;
+  }
+
+  code, pre, .font-mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  @page {
+    size: auto;
+    margin: 12mm;
+  }
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-only {
+    display: block !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .vault-lock > header { flex-wrap: wrap; gap: .5rem; padding: .625rem .75rem; }
+  .vault-lock > main { align-items: flex-start; padding: .625rem; }
+  .vault-lock-card { padding: .875rem; }
+  .vault-lock-card h1 { font-size: 1.125rem; line-height: 1.35; }
+  .vault-lock-form { margin-top: .75rem; }
+  .vault-lock-form > :not(:last-child) { margin-bottom: .625rem; }
+  .vault-workspace { padding: .75rem .75rem calc(4.75rem + env(safe-area-inset-bottom, 0px)); }
+}
+
+/* Tray/short windows: compress empty space, not controls or content. */
+@media (max-width: 520px) and (max-height: 640px) {
+  .vault-lock > header { flex-wrap: nowrap; gap: .35rem; padding: .3rem .65rem; }
+  .vault-lock > header > div:first-child { font-size: .875rem; gap: .375rem; }
+  .vault-lock > header > div:first-child span:first-child { width: 1.4rem; height: 1.4rem; }
+  .vault-lock > header img { width: 1.25rem; height: 1.25rem; }
+  .vault-lock > header button { min-height: 1.5rem; border-radius: .375rem; padding-inline: .5rem; }
+  .vault-lock > main { padding: .45rem .6rem; }
+  .vault-lock-card { padding: .625rem .75rem; border-radius: .75rem; }
+  .vault-lock-card h1 { font-size: 1rem; line-height: 1.25; }
+  .vault-lock-card p { margin-block-start: .2rem; font-size: .75rem; line-height: 1rem; }
+  .vault-lock-card :is(.mt-4,.mt-5) { margin-top: .45rem; }
+  .vault-lock-card :is(.p-4,.pt-4) { padding-top: .4rem; }
+  .vault-lock-card .p-4 { padding-bottom: .4rem; }
+  .vault-lock-card form { margin-top: .45rem; }
+  .vault-lock-card form > :not(:last-child) { margin-bottom: .4rem; }
+  .vault-lock-card form label { font-size: .75rem; line-height: 1rem; }
+  .vault-lock-card :is(input:not([type=checkbox]),button) { min-height: 2rem; padding-block: .2rem; }
+  .vault-lock-card form .relative { margin-top: .15rem; }
+  .vault-lock-card form input { margin-top: .125rem; }
+  .vault-lock-card .mt-2 { margin-top: .25rem; }
+  .vault-lock-card [role=alert] { padding-block: .3rem; line-height: 1rem; }
+  .vault-lock-card .vault-setup-options { font-size: .75rem; line-height: 1rem; }
+  .vault-lock-card .vault-setup-options > summary { cursor: pointer; min-height: 1.5rem; padding: .25rem 0; color: var(--color-teal-700); }
+  .dark .vault-lock-card .vault-setup-options > summary { color: var(--color-teal-300); }
+  .vault-lock-card .vault-setup-options > div { margin-block: .25rem; }
+}
+
+/* Native tray shell: viewport owns the chrome; only the routed content pane scrolls. */
+@media (max-width: 700px) {
+  .vault-app--native { height: 100dvh; min-height: 0; width: 100%; max-width: 100vw; }
+  .vault-app--native > .vault-compact-header {
+    position: relative; flex: 0 0 2.45rem; height: 2.45rem; min-width: 0;
+    padding: 0 .65rem;
+  }
+  .vault-app--native > .vault-compact-header img { width: 1.4rem; height: 1.4rem; }
+  .vault-app--native > .vault-compact-header button {
+    min-height: 1.9rem; min-width: 1.9rem; border-radius: .45rem;
+  }
+  .vault-app--native > .vault-compact-header button:last-child { padding: .2rem .55rem; }
+  .vault-app--native .vault-app-content { flex: 1 1 0; min-height: 0; min-width: 0; padding: 0; }
+  .vault-app--native .vault-workspace {
+    min-height: 0; min-width: 0; padding: .55rem .65rem;
+    overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; overflow-wrap: anywhere;
+  }
+  .vault-app--native .vault-workspace > * { min-width: 0; }
+  .vault-app--native > .vault-compact-nav {
+    position: relative; flex: 0 0 2.5rem; height: 2.5rem; width: 100%; min-width: 0;
+  }
+  .vault-app--native > .vault-compact-nav button {
+    min-height: 0; gap: .3rem; flex-direction: row; font-size: .73rem;
+  }
+  .vault-app--native > .vault-compact-nav svg { width: 1rem; height: 1rem; }
+  .vault-app--native .vault-browser { grid-template-columns: minmax(0, 1fr); height: auto; gap: .45rem; }
+  .vault-app--native .vault-browser > div { min-width: 0; }
+  .vault-app--native .vault-list-column { gap: .45rem; }
+  .vault-app--native .vault-list-column input,
+  .vault-app--native .vault-native-filter select { min-height: 2rem; }
+  .vault-app--native .vault-native-filter { display: flex; padding-inline: .1rem; }
+  .vault-app--native .vault-native-filter select { flex: 1; width: 0; }
+  .vault-app--native .vault-folder-strip { display: none; }
+  .vault-app--native .vault-empty { padding: .85rem; border-radius: .65rem; }
+  .vault-app--native .vault-empty svg:first-child { width: 1.35rem; height: 1.35rem; }
+  .vault-app--native .vault-empty h2 { margin-top: .35rem; }
+  .vault-app--native .vault-empty-actions { flex-direction: row; flex-wrap: wrap; margin-top: .65rem; justify-content: center; }
+  .vault-app--native .vault-empty-actions button { min-height: 2rem; width: auto; font-size: .75rem; padding-inline: .6rem; border-radius: .45rem; }
+  .vault-app--native .vault-entry-list button { min-height: 2.55rem; padding: .45rem .65rem; }
+  .vault-app--native .vault-workspace[data-vault-view="2fa"] h1,
+  .vault-app--native .vault-workspace[data-vault-view="sync"] h1 { font-size: 1.1rem; line-height: 1.3; }
+  .vault-app--native .vault-workspace[data-vault-view="2fa"] p,
+  .vault-app--native .vault-workspace[data-vault-view="sync"] p { font-size: .78rem; line-height: 1.3; }
+  .vault-app--native .vault-workspace[data-vault-view="sync"] :is(button,input,textarea,img,svg) { max-width: 100%; }
+  .vault-app--native .vault-workspace[data-vault-view="sync"] button { white-space: normal; }
+  .vault-app--native .vault-import-overlay { align-items: center; padding: .35rem; }
+  .vault-app--native .vault-import-panel { min-width: 0; max-height: calc(100dvh - .7rem); border-radius: .65rem; overflow-wrap: anywhere; }
+  .vault-app--native .vault-import-panel > div { min-width: 0; padding: .45rem .65rem; }
+  .vault-app--native .vault-import-panel > div:not(.vault-import-body) { flex-shrink: 0; }
+  .vault-app--native .vault-import-body { min-height: 0; overscroll-behavior: contain; scrollbar-width: thin; }
+  .vault-app--native .vault-import-panel h2 { font-size: 1rem; }
+  .vault-app--native .vault-import-panel button { min-height: 1.9rem; min-width: 1.9rem; }
+}
+.dark .vault-app--native > .vault-compact-header { background: var(--color-slate-950); }
+
+/* Windows tray: affordances first; open one sync workflow at a time. */
+.vault-action-hub { display:grid; gap:.45rem; min-width:0; }
+.vault-action-hub h1 { font-size:1rem; line-height:1.35; }
+.vault-action-hub .vault-action-intro { display:none; }
+.vault-action { min-width:0; border:1px solid var(--color-slate-300); border-radius:.65rem; overflow-wrap:anywhere; }
+.dark .vault-action { border-color:var(--color-slate-800); background:var(--color-slate-900); }
+.vault-action > summary { cursor:pointer; min-height:2.25rem; padding:.52rem .7rem; font-weight:600; font-size:.82rem; }
+.vault-action > summary:focus-visible { outline:2px solid var(--color-teal-400); outline-offset:-2px; border-radius:.6rem; }
+.vault-action-content { min-width:0; }
+.vault-action-content > :is(section,div) { padding:.55rem; }
+.vault-action-content :is(input,button,fieldset) { min-width:0; max-width:100%; }
+.vault-qr-overlay { align-items:center; }
+.vault-qr-card { max-height:100%; overflow:auto; }
