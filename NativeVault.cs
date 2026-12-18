@@ -18,6 +18,44 @@ class VaultApp : ApplicationContext {
  readonly bool helloTest;
  readonly ToolStripItem exitMenu;
  bool closing;
+ AutofillBridge autofill;
+ string AutofillDirectory { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"SubVaultAutofill"); } }
+ void StartAutofill() {
+  if(probe||helloTest||autofill!=null)return;
+  autofill=new AutofillBridge(AutofillDirectory,AutofillLookup);
+ }
+ Task<string> AutofillLookup(string origin) {
+  var ready=new TaskCompletionSource<string>();
+  try{form.BeginInvoke(new Action(async ()=>{
+   try{
+    var core=web.CoreWebView2;
+    string value="null";
+    if(!closing&&core!=null&&String.Equals(core.Source,Origin+"/index.html",StringComparison.Ordinal)){
+     string arg=new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(origin);
+     value=await core.ExecuteScriptAsync("location.origin==='https://vault.subvault-dev.invalid' && typeof globalThis.__subVaultAutofillLookup==='function' ? globalThis.__subVaultAutofillLookup("+arg+") : null");
+     if(closing||!String.Equals(core.Source,Origin+"/index.html",StringComparison.Ordinal))value="null";
+    }
+    ready.TrySetResult(value);
+   }catch{ready.TrySetResult("null");}
+  }));}catch{ready.TrySetResult("null");}
+  return ready.Task;
+ }
+ void LinkAutofill(){
+  if(probe||helloTest)return;
+  try{
+   if(File.Exists(Path.Combine(AutofillDirectory,"pair.bin"))){MessageBox.Show(form,"Sub Search is linked or has been updated. To relink, choose Unlink Sub Search first.","Sub Vault");return;}
+   var browser=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Programs","Sub Search","Sub Search.exe");
+   if(!File.Exists(browser)){MessageBox.Show(form,"The installed Sub Search app was not found.","Sub Vault");return;}
+   if(MessageBox.Show(form,"Link the installed Sub Search? It can fill one exact saved HTTPS site while Vault is unlocked. Passwords are not copied into Sub Search, and forms are never submitted for you.","Link Sub Search",MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes)return;
+   AutofillBridge.LinkBrowser(AutofillDirectory,browser,Application.ExecutablePath);
+   if(autofill!=null)autofill.Dispose();autofill=null;StartAutofill();
+   MessageBox.Show(form,"Linked. Sub Search can fill matching sign-ins while Vault is unlocked.","Sub Vault");
+  }catch{MessageBox.Show(form,"The link was not created. The installed app could not be verified.","Sub Vault");}
+ }
+ void UnlinkAutofill(){
+  if(autofill!=null)autofill.Dispose();autofill=null;
+  try{AutofillBridge.Unlink(AutofillDirectory);}catch{MessageBox.Show(form,"Autofill stopped. The local pairing file could not be removed.","Sub Vault");}
+ }
  [STAThread] static int Main(string[] args) {
 #if SUBVAULT_PRODUCTION
   if(args.Length>0 && (args.Length!=1||args[0]!="--update-health"))return 2;
@@ -45,13 +83,15 @@ class VaultApp : ApplicationContext {
  VaultApp(bool probeMode,string exitProbeMode,bool helloTestMode) {
   probe=probeMode;exitProbe=exitProbeMode;helloTest=helloTestMode;
   var icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
-  form=new Form{Text=helloTest?"Sub Vault — disposable Hello test":"Sub Vault Public Candidate",Icon=icon,ClientSize=new Size(380,440),MinimumSize=new Size(350,430),
-   BackColor=Color.FromArgb(16,14,21), AutoScaleMode=AutoScaleMode.Dpi,ShowInTaskbar=false,StartPosition=FormStartPosition.Manual};
+  form=new Form{Text=helloTest?"Sub Vault — disposable Hello test":"Sub Vault",Icon=icon,ClientSize=new Size(380,440),MinimumSize=new Size(350,430),
+   BackColor=Color.FromArgb(17,22,29), AutoScaleMode=AutoScaleMode.Dpi,ShowInTaskbar=false,StartPosition=FormStartPosition.Manual};
   if(probe){form.StartPosition=FormStartPosition.Manual;form.Location=new Point(-1600,-1600);form.Opacity=0;}
-  web=new WebView2{Dock=DockStyle.Fill,DefaultBackgroundColor=Color.FromArgb(16,14,21)};
+  web=new WebView2{Dock=DockStyle.Fill,DefaultBackgroundColor=Color.FromArgb(17,22,29)};
   form.Controls.Add(web);
   menu=new ContextMenuStrip();
   menu.Items.Add("Show / hide Sub Vault",null,(s,e)=>Toggle());
+  menu.Items.Insert(1,new ToolStripMenuItem("Link Sub Search...",null,(s,e)=>LinkAutofill()));
+  menu.Items.Insert(2,new ToolStripMenuItem("Unlink Sub Search",null,(s,e)=>UnlinkAutofill()));
   exitMenu=menu.Items.Add("Exit",null,(s,e)=>Quit());
   tray=new NotifyIcon{Icon=icon,Text=helloTest?"Sub Vault Hello test":"Sub Vault",ContextMenuStrip=menu,Visible=!probe};
   tray.MouseClick+=(s,e)=>{if(e.Button==MouseButtons.Left)Toggle();};
@@ -67,11 +107,17 @@ class VaultApp : ApplicationContext {
  [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr window,int attribute,ref int value,int size);
  [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr window,int attribute,out int value,int size);
  int captionResult;
- const int CaptionPurple=0x3D2630;  // COLORREF for CSS #30263D.
+ const int CaptionCharcoal=0x1D1611; // COLORREF for CSS #11161D (Sub Search frosted charcoal).
+ const int BorderCharcoal=0x40342A;  // COLORREF for CSS #2A3440.
+ const int TextFrost=0xFBF4EF;       // COLORREF for CSS #EFF4FB.
  void ApplyCaption() {
-  int color=CaptionPurple,text=0xF5EEF8;
-  captionResult=DwmSetWindowAttribute(form.Handle,35,ref color,4);
-  DwmSetWindowAttribute(form.Handle,36,ref text,4);
+  int dark=1,round=2,border=BorderCharcoal,color=CaptionCharcoal,text=TextFrost,acrylic=3;
+  DwmSetWindowAttribute(form.Handle,20,ref dark,4);       // DWMWA_USE_IMMERSIVE_DARK_MODE
+  DwmSetWindowAttribute(form.Handle,33,ref round,4);      // DWMWA_WINDOW_CORNER_PREFERENCE = DWMWCP_ROUND
+  DwmSetWindowAttribute(form.Handle,34,ref border,4);     // DWMWA_BORDER_COLOR
+  captionResult=DwmSetWindowAttribute(form.Handle,35,ref color,4); // DWMWA_CAPTION_COLOR
+  DwmSetWindowAttribute(form.Handle,36,ref text,4);       // DWMWA_TEXT_COLOR
+  DwmSetWindowAttribute(form.Handle,38,ref acrylic,4);    // DWMWA_SYSTEMBACKDROP_TYPE = DWMSBT_TRANSIENTWINDOW
  }
  string CaptionProof(){int actual;int status=DwmGetWindowAttribute(form.Handle,35,out actual,4);return "set HRESULT=0x"+captionResult.ToString("X8")+", get HRESULT=0x"+status.ToString("X8")+", value=0x"+actual.ToString("X8");}
  static bool Local(string raw) { Uri u; return Uri.TryCreate(raw,UriKind.Absolute,out u)&&u.Scheme=="https"&&u.Host=="vault.subvault-dev.invalid"&&u.IsDefaultPort; }
@@ -108,7 +154,7 @@ class VaultApp : ApplicationContext {
    core.AddWebResourceRequestedFilter("*",CoreWebView2WebResourceContext.All,CoreWebView2WebResourceRequestSourceKinds.All);
    core.WebResourceRequested+=(s,e)=>{var uri=e.Request.Uri;if(!Local(uri)&&!uri.StartsWith("data:",StringComparison.OrdinalIgnoreCase)&&!uri.StartsWith("blob:"+Origin+"/",StringComparison.OrdinalIgnoreCase))e.Response=env.CreateWebResourceResponse(null,403,"Forbidden","");};
    core.NavigationCompleted+=async (s,e)=>{
-    if(!probe)return;
+    if(!probe){if(e.IsSuccess)StartAutofill();return;}
     try {
      if(!e.IsSuccess)throw new Exception("asset navigation failed");
      string ready="";
@@ -146,5 +192,5 @@ class VaultApp : ApplicationContext {
   try { if(!form.IsDisposed)form.Close(); }
   finally { ExitThread(); }
  }
- protected override void Dispose(bool disposing){if(disposing){tray.Visible=false;tray.Dispose();menu.Dispose();form.Dispose();}base.Dispose(disposing);}
+ protected override void Dispose(bool disposing){if(disposing){if(autofill!=null)autofill.Dispose();tray.Visible=false;tray.Dispose();menu.Dispose();form.Dispose();}base.Dispose(disposing);}
 }

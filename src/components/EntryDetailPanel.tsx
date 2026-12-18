@@ -189,7 +189,7 @@ export const EntryDetailPanel: React.FC<EntryDetailPanelProps> = ({
       </div>
 
       {/* Credentials Section */}
-      <div className="divide-y divide-slate-200 rounded-2xl border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-[#1E293B]">
+      <div className="divide-y divide-slate-200 rounded-2xl border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-[#111923]">
         {/* Username */}
         <div className="flex items-center justify-between gap-3 px-4 py-3.5">
           <div className="min-w-0 flex-1">
@@ -294,7 +294,7 @@ export const EntryDetailPanel: React.FC<EntryDetailPanelProps> = ({
 
       {/* Live 2FA Code Card */}
       {entry.totp && (
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-[#1E293B]">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-[#111923]">
           <div className="flex items-center justify-between gap-4">
             <div>
               <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
@@ -357,7 +357,7 @@ export const EntryDetailPanel: React.FC<EntryDetailPanelProps> = ({
       )}
 
       {/* Backup / Single-Use Recovery Codes Store */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-[#1E293B]">
+      <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-[#111923]">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
@@ -459,7 +459,7 @@ export const EntryDetailPanel: React.FC<EntryDetailPanelProps> = ({
 
       {/* Notes */}
       {entry.notes && (
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-[#1E293B]">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-[#111923]">
           <div className="text-xs font-medium text-slate-500 dark:text-slate-400">Notes</div>
           <p className="mt-1.5 whitespace-pre-wrap text-sm leading-relaxed text-slate-700 dark:text-slate-300">
             {entry.notes}

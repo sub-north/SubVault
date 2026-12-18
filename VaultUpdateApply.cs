@@ -1,10 +1,13 @@
 using System;
 using System.IO;
+using System.Text.RegularExpressions;
 
 internal static class VaultUpdateApply {
  static string Leaf(string root,string n){
-  if(String.IsNullOrEmpty(n)||n=="."||n==".."||n.IndexOfAny(new[]{'\\','/',':'})>=0||
-     n.EndsWith(".",StringComparison.Ordinal)||n.EndsWith(" ",StringComparison.Ordinal))throw new IOException("Not a direct child.");
+  if(String.IsNullOrEmpty(n)||n=="."||n==".."||n.Length>128||
+     n.IndexOfAny(new[]{'\\','/',':'})>=0||n.IndexOfAny(Path.GetInvalidFileNameChars())>=0||
+     n.EndsWith(".",StringComparison.Ordinal)||n.EndsWith(" ",StringComparison.Ordinal)||
+     Regex.IsMatch(n,@"\A(?:con|aux|prn|nul|com[0-9]|lpt[0-9])(?:\.|\z)",RegexOptions.IgnoreCase))throw new IOException("Not a direct child.");
   return Path.Combine(root,n);
  }
  static void Plain(DirectoryInfo d){

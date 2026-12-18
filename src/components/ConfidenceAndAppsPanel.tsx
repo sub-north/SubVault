@@ -231,7 +231,7 @@ export const ConfidenceAndAppsPanel: React.FC<ConfidenceAndAppsPanelProps> = ({
     <div className="space-y-5">
       {/* 1. Confidence Checks & Persistent Storage Lock */}
       <div className="grid gap-5 lg:grid-cols-2">
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#1E293B]">
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#111923]">
           <div className="flex items-center gap-2 text-base font-semibold text-slate-900 dark:text-white">
             <HardDrive className="h-5 w-5 text-teal-500" />
             <span>Device Storage Lock &amp; Live Self-Check</span>
@@ -296,7 +296,7 @@ export const ConfidenceAndAppsPanel: React.FC<ConfidenceAndAppsPanelProps> = ({
         </section>
 
         {/* 2. Backup & Recovery Dry-Run Tester */}
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#1E293B]">
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#111923]">
           <div className="flex items-center gap-2 text-base font-semibold text-slate-900 dark:text-white">
             <ShieldCheck className="h-5 w-5 text-teal-500" />
             <span>Backup &amp; Recovery Dry-Run Tester</span>
@@ -405,7 +405,7 @@ export const ConfidenceAndAppsPanel: React.FC<ConfidenceAndAppsPanelProps> = ({
 
       {/* 3. Master Passphrase Changer & PC/iPhone App Launcher Guide */}
       <div className="grid gap-5 lg:grid-cols-2">
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#1E293B]">
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#111923]">
           <div className="flex items-center gap-2 text-base font-semibold text-slate-900 dark:text-white">
             <KeyRound className="h-5 w-5 text-teal-500" />
             <span>Change Master Passphrase</span>
@@ -480,7 +480,7 @@ export const ConfidenceAndAppsPanel: React.FC<ConfidenceAndAppsPanelProps> = ({
           </form>
         </section>
 
-        {!isWindowsNativeVault() && <section className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#1E293B]">
+        {!isWindowsNativeVault() && <section className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#111923]">
           <div className="flex items-center gap-2 text-base font-semibold text-slate-900 dark:text-white">
             <Laptop className="h-5 w-5 text-teal-500" />
             <span>Run as Dedicated PC &amp; iPhone Apps</span>

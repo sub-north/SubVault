@@ -27,6 +27,7 @@ internal static class VaultUpdateWorker {
     using(var src=entry.Open())using(var dst=new FileStream(path,FileMode.CreateNew,FileAccess.Write,FileShare.None)){
      var buf=new byte[65536];
      for(int n;(n=src.Read(buf,0,buf.Length))!=0;){bytes+=n;if(bytes>200L*1024*1024)throw new IOException("Expanded update too large.");dst.Write(buf,0,n);}
+     dst.Flush(true);
     }
    }
   }
@@ -52,9 +53,48 @@ internal static class VaultUpdateWorker {
  static void TryLaunch(){
   try{
    var app=VaultUpdateRuntime.AppPath;
+   VaultUpdateRuntime.RequirePlain(VaultUpdateRuntime.Shared,true);VaultUpdateRuntime.RequirePlain(VaultUpdateRuntime.Programs,true);
    VaultUpdateRuntime.RequirePlain(Path.GetDirectoryName(app),true);VaultUpdateRuntime.RequirePlain(app,false);
    Process.Start(new ProcessStartInfo(app){UseShellExecute=false,WorkingDirectory=Path.GetDirectoryName(app)});
   }catch{}
+ }
+ static byte[] ReadSmall(string path,int max){
+  VaultUpdateRuntime.RequirePlain(path,false);
+  using(var file=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read)){
+   if(file.Length>max)throw new IOException("Invalid update envelope.");
+   var data=new byte[(int)file.Length];
+   int offset=0;
+   while(offset<data.Length){
+    int n=file.Read(data,offset,data.Length-offset);
+    if(n<=0)throw new IOException("Incomplete update envelope.");
+    offset+=n;
+   }
+   return data;
+  }
+ }
+ static void Probe(string candidate,string workingDirectory){
+  VaultUpdateRuntime.RequirePlain(workingDirectory,true);
+  string temp=Path.Combine(Path.GetTempPath(),"SubVaultUpdateProbe-"+Guid.NewGuid().ToString("N"));
+  Directory.CreateDirectory(temp);
+  try{
+   VaultUpdateRuntime.RequirePlain(temp,true);
+   var start=new ProcessStartInfo(candidate,"--update-health"){
+    UseShellExecute=false,CreateNoWindow=true,WorkingDirectory=workingDirectory};
+   start.EnvironmentVariables["TEMP"]=temp;
+   start.EnvironmentVariables["TMP"]=temp;
+   using(var probe=Process.Start(start)){
+    if(probe==null)throw new IOException("Disposable startup health check did not launch.");
+    if(!probe.WaitForExit(30000)){probe.Kill();probe.WaitForExit(5000);throw new IOException("Disposable startup health check timed out.");}
+    if(probe.ExitCode!=0)throw new IOException("Disposable startup health check failed.");
+   }
+  }finally{
+   for(int attempt=0;attempt<5;attempt++){
+    try{
+     if(!Directory.Exists(temp))break;
+     VaultUpdateApply.PlainTree(new DirectoryInfo(temp));Directory.Delete(temp,true);break;
+    }catch{Thread.Sleep(100);}
+   }
+  }
  }
  static void DiscardTree(string root,string exactLeaf){
   if(exactLeaf!=Stage&&exactLeaf!=Retired)throw new IOException("Invalid cleanup target.");
@@ -67,7 +107,8 @@ internal static class VaultUpdateWorker {
  static int Apply(bool approved){
   string root=VaultUpdateRuntime.Programs, stage=Path.Combine(root,Stage), app=VaultUpdateRuntime.AppPath;
   string state=VaultUpdateRuntime.State, payload=Path.Combine(state,"next.zip"), envelope=Path.Combine(state,"next.manifest");
-  VaultUpdateRuntime.RequirePlain(VaultUpdateRuntime.Local,true);VaultUpdateRuntime.RequirePlain(root,true);if(approved)VaultUpdateRuntime.RequirePlain(state,true);
+  VaultUpdateRuntime.RequirePlain(VaultUpdateRuntime.Local,true);VaultUpdateRuntime.RequirePlain(VaultUpdateRuntime.Shared,true);
+  VaultUpdateRuntime.RequirePlain(root,true);if(approved)VaultUpdateRuntime.RequirePlain(state,true);
   using(var life=new Mutex(false,VaultUpdateRuntime.AppMutex)){
    if(!Acquire(life,30000))throw new IOException("Vault is still running.");
    try{
@@ -80,10 +121,9 @@ internal static class VaultUpdateWorker {
     if(recovering){DiscardTree(root,Stage);DiscardTree(root,Retired);if(Directory.Exists(state))VaultUpdateRuntime.ClearPendingPackage();}
     VaultUpdateRuntime.RequirePlain(Path.GetDirectoryName(app),true);VaultUpdateRuntime.RequirePlain(app,false);
     if(approved){
-    VaultUpdateRuntime.RequirePlain(envelope,false);VaultUpdateRuntime.RequirePlain(payload,false);
-    if(new FileInfo(envelope).Length>2048)throw new IOException("Invalid update envelope.");
+    VaultUpdateRuntime.RequirePlain(payload,false);
     var installed=AssemblyName.GetAssemblyName(app).Version;
-    var manifest=VaultUpdateFeed.ReadEnvelope(File.ReadAllBytes(envelope),VaultUpdateRuntime.PublicKey,new Version(installed.Major,installed.Minor,Math.Max(0,installed.Build)));
+    var manifest=VaultUpdateFeed.ReadEnvelope(ReadSmall(envelope,2048),VaultUpdateRuntime.PublicKey,new Version(installed.Major,installed.Minor,Math.Max(0,installed.Build)));
     DiscardTree(root,Stage);
     DiscardTree(root,Retired);
     Directory.CreateDirectory(stage);VaultUpdateRuntime.RequirePlain(stage,true);
@@ -93,12 +133,7 @@ internal static class VaultUpdateWorker {
     var candidate=Path.Combine(stage,"SubVault.exe");
     var v=AssemblyName.GetAssemblyName(candidate).Version;
     if(new Version(v.Major,v.Minor,v.Build)!=manifest.Version)throw new IOException("Signed and packaged versions differ.");
-    using(var probe=Process.Start(new ProcessStartInfo(candidate,"--update-health"){
-     UseShellExecute=false,CreateNoWindow=true,WorkingDirectory=stage})){
-     if(probe==null)throw new IOException("Disposable startup health check did not launch.");
-     if(!probe.WaitForExit(30000)){probe.Kill();probe.WaitForExit(5000);throw new IOException("Disposable startup health check timed out.");}
-     if(probe.ExitCode!=0)throw new IOException("Disposable startup health check failed.");
-    }
+    Probe(candidate,stage);
     if(Directory.Exists(previous)){
      VaultUpdateRuntime.RequirePlain(previous,true);Directory.Move(previous,retired);
     }

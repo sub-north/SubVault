@@ -15,7 +15,8 @@ import {
   Upload,
   WifiOff,
 } from 'lucide-react';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { selectAutofill, type FillLogin } from './lib/autofill';
 import { AuthenticatorView } from './components/AuthenticatorView';
 import { EntryDetailPanel } from './components/EntryDetailPanel';
 import { EntryEditorModal } from './components/EntryEditorModal';
@@ -60,6 +61,27 @@ export default function App() {
     return saved !== 'light';
   });
 
+  type GlassTint = 'neutral' | 'slate' | 'graphite' | 'ice';
+  const TINT_OPTIONS: { id: GlassTint; label: string }[] = [
+    { id: 'neutral', label: 'Neutral Gray' },
+    { id: 'slate', label: 'Slate Blue' },
+    { id: 'graphite', label: 'Graphite' },
+    { id: 'ice', label: 'Ice Mist' },
+  ];
+  const [glassTint, setGlassTint] = useState<GlassTint>(() => {
+    const saved = localStorage.getItem('subvault-tint');
+    if (saved === 'neutral' || saved === 'slate' || saved === 'graphite' || saved === 'ice') return saved;
+    return 'neutral';
+  });
+
+  const cycleGlassTint = () => {
+    const idx = TINT_OPTIONS.findIndex((t) => t.id === glassTint);
+    const next = TINT_OPTIONS[(idx + 1) % TINT_OPTIONS.length].id;
+    setGlassTint(next);
+    if (next === 'ice') setIsDark(false);
+    else setIsDark(true);
+  };
+
   const [activeTab, setActiveTab] = useState<ActiveTab>('vault');
   const [filter, setFilter] = useState<FolderFilter>({ kind: 'all' });
   const [searchQuery, setSearchQuery] = useState('');
@@ -71,6 +93,8 @@ export default function App() {
 
   useEffect(() => {
     const root = document.documentElement;
+    root.setAttribute('data-tint', glassTint);
+    localStorage.setItem('subvault-tint', glassTint);
     if (isDark) {
       root.classList.add('dark');
       localStorage.setItem('subvault-theme', 'dark');
@@ -78,7 +102,7 @@ export default function App() {
       root.classList.remove('dark');
       localStorage.setItem('subvault-theme', 'light');
     }
-  }, [isDark]);
+  }, [isDark, glassTint]);
 
   useEffect(() => {
     let active = true;
@@ -97,7 +121,18 @@ export default function App() {
     };
   }, []);
 
+  const autofillSnapshot = useRef<VaultPayload | null>(null);
+  useLayoutEffect(() => { autofillSnapshot.current = vaultKey ? payload : null; }, [payload, vaultKey]);
+  useEffect(() => {
+    const native = window as Window & { chrome?: { webview?: unknown }; __subVaultAutofillLookup?: (origin: string) => FillLogin | null };
+    if (location.origin !== 'https://vault.subvault-dev.invalid' || !native.chrome?.webview) return;
+    const lookup = (origin: string) => selectAutofill(autofillSnapshot.current?.entries ?? null, origin);
+    Object.defineProperty(native, '__subVaultAutofillLookup', { value: lookup, configurable: true });
+    return () => { if (native.__subVaultAutofillLookup === lookup) delete native.__subVaultAutofillLookup; };
+  }, []);
+
   const handleLockVault = useCallback(() => {
+    autofillSnapshot.current = null;
     setPayload(null);
     setVaultKey(null);
     setFreshRecoveryKey(undefined);
@@ -293,7 +328,7 @@ export default function App() {
 
   if (booting) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 text-slate-500 dark:bg-[#100E15] dark:text-slate-400">
+      <div className="flex min-h-screen items-center justify-center bg-slate-50 text-slate-500 dark:bg-[#0b0e14] dark:text-slate-400">
         Loading local encrypted vault...
       </div>
     );
@@ -336,9 +371,9 @@ export default function App() {
   );
 
   return (
-    <div className={`vault-app ${nativeDesktop ? "vault-app--native" : ""} min-h-screen bg-slate-50 text-slate-900 dark:bg-[#100E15] dark:text-slate-100 flex flex-col`}>
+    <div className={`vault-app ${nativeDesktop ? "vault-app--native" : ""} min-h-screen bg-slate-50 text-slate-900 dark:bg-[#0b0e14] dark:text-slate-100 flex flex-col`}>
       {/* Desktop Top Bar Contract: 3 clean zones separated by gap-8 */}
-      <header className="hidden lg:flex items-center justify-between gap-8 border-b border-slate-200 bg-white/80 px-6 py-3.5 backdrop-blur-md dark:border-slate-800 dark:bg-[#100E15]/90 sticky top-0 z-30">
+      <header className="hidden lg:flex items-center justify-between gap-8 border-b border-slate-200 bg-white/80 px-6 py-3.5 backdrop-blur-md dark:border-slate-800 dark:bg-[#0b0e14]/90 sticky top-0 z-30">
         {/* Zone 1: Single-element Brand Wordmark */}
         <button
           type="button"
@@ -407,7 +442,7 @@ export default function App() {
       </header>
 
       {/* Mobile Compact Top Header (<= 56px) */}
-      <header className="vault-compact-header sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-slate-200 bg-white/90 px-4 pt-safe backdrop-blur-md dark:border-slate-800 dark:bg-[#100E15]/90 lg:hidden">
+      <header className="vault-compact-header sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-slate-200 bg-white/90 px-4 pt-safe backdrop-blur-md dark:border-slate-800 dark:bg-[#0b0e14]/90 lg:hidden">
         {activeTab === 'vault' && mobileShowDetail && selectedEntry ? (
           <button
             type="button"
@@ -609,16 +644,17 @@ export default function App() {
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => setIsDark((v) => !v)}
-                className="flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                onClick={cycleGlassTint}
+                title="Cycle frosted glass tint"
+                className="flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-none border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
               >
                 {isDark ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
-                <span>{isDark ? 'Daylight' : 'Dark'}</span>
+                <span>{TINT_OPTIONS.find((t) => t.id === glassTint)?.label ?? 'Tint'}</span>
               </button>
               <button
                 type="button"
                 onClick={handleLockVault}
-                className="flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                className="flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-none border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
               >
                 <Lock className="h-3.5 w-3.5" />
                 <span>Lock</span>
@@ -667,7 +703,7 @@ export default function App() {
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search connections, emails, folders..."
-                    className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white pl-10 pr-4 text-sm text-slate-900 placeholder:text-slate-400 focus:border-teal-500 focus:outline-none dark:border-slate-800 dark:bg-[#191420] dark:text-white"
+                    className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white pl-10 pr-4 text-sm text-slate-900 placeholder:text-slate-400 focus:border-teal-500 focus:outline-none dark:border-slate-800 dark:bg-[#111923] dark:text-white"
                   />
                 </div>
 
@@ -676,7 +712,7 @@ export default function App() {
                   <span className="font-medium">Folder</span>
                   <select
                     aria-label="Filter connections"
-                    className="min-w-0 rounded-lg border border-slate-200 bg-white px-2 dark:border-slate-800 dark:bg-[#191420]"
+                    className="min-w-0 rounded-lg border border-slate-200 bg-white px-2 dark:border-slate-800 dark:bg-[#111923]"
                     value={filter.kind === 'folder' ? 'folder:' + filter.name : filter.kind}
                     onChange={(e) => {
                       const value = e.target.value;
@@ -697,7 +733,7 @@ export default function App() {
                     className={`min-h-[38px] rounded-xl px-3 text-xs font-medium whitespace-nowrap shrink-0 ${
                       filter.kind === 'all'
                         ? 'bg-teal-600 text-white'
-                        : 'border border-slate-200 bg-white text-slate-700 dark:border-slate-800 dark:bg-[#191420] dark:text-slate-300'
+                        : 'border border-slate-200 bg-white text-slate-700 dark:border-slate-800 dark:bg-[#111923] dark:text-slate-300'
                     }`}
                   >
                     All ({activeEntries.length})
@@ -708,7 +744,7 @@ export default function App() {
                     className={`min-h-[38px] rounded-xl px-3 text-xs font-medium whitespace-nowrap shrink-0 ${
                       filter.kind === 'needsBackupCodes'
                         ? 'bg-teal-600 text-white'
-                        : 'border border-slate-200 bg-white text-slate-700 dark:border-slate-800 dark:bg-[#191420] dark:text-slate-300'
+                        : 'border border-slate-200 bg-white text-slate-700 dark:border-slate-800 dark:bg-[#111923] dark:text-slate-300'
                     }`}
                   >
                     Needs Backup ({needsBackupCodesCount})
@@ -721,7 +757,7 @@ export default function App() {
                       className={`min-h-[38px] rounded-xl px-3 text-xs font-medium whitespace-nowrap shrink-0 ${
                         filter.kind === 'folder' && filter.name === fname
                           ? 'bg-teal-600 text-white'
-                          : 'border border-slate-200 bg-white text-slate-700 dark:border-slate-800 dark:bg-[#191420] dark:text-slate-300'
+                          : 'border border-slate-200 bg-white text-slate-700 dark:border-slate-800 dark:bg-[#111923] dark:text-slate-300'
                       }`}
                     >
                       {fname}
@@ -730,7 +766,7 @@ export default function App() {
                 </div>
 
                 {filteredEntries.length === 0 ? (
-                  <div className="vault-empty rounded-2xl border border-slate-200 bg-white p-6 text-center dark:border-slate-800 dark:bg-[#191420]">
+                  <div className="vault-empty rounded-2xl border border-slate-200 bg-white p-6 text-center dark:border-slate-800 dark:bg-[#111923]">
                     <KeyRound className="mx-auto h-9 w-9 text-teal-500" />
                     <h2 className="mt-3 text-base font-semibold text-slate-900 dark:text-white">
                       {activeEntries.length === 0
@@ -763,7 +799,7 @@ export default function App() {
                     )}
                   </div>
                 ) : (
-                  <div className="vault-entry-list divide-y divide-slate-200 overflow-hidden rounded-2xl border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-[#191420]">
+                  <div className="vault-entry-list divide-y divide-slate-200 overflow-hidden rounded-2xl border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-[#111923]">
                     {filteredEntries.map((entry) => {
                       const isSelected = selectedEntry?.id === entry.id;
                       const unusedCodes = entry.backupCodes.filter((b) => !b.used).length;
@@ -839,7 +875,7 @@ export default function App() {
 
       {/* Mobile Thumb-Zone Bottom Tab Bar (<= 15% height) */}
       <nav
-        className="vault-compact-nav fixed bottom-0 left-0 right-0 z-40 grid h-16 grid-cols-4 border-t border-slate-200 bg-white/95 pb-safe backdrop-blur-md dark:border-slate-800 dark:bg-[#100E15]/95 lg:hidden"
+        className="vault-compact-nav fixed bottom-0 left-0 right-0 z-40 grid h-16 grid-cols-4 border-t border-slate-200 bg-white/95 pb-safe backdrop-blur-md dark:border-slate-800 dark:bg-[#0b0e14]/95 lg:hidden"
         aria-label="Primary navigation"
       >
         <button

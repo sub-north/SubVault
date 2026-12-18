@@ -21,7 +21,9 @@ internal sealed class VaultGitHubFeed {
  Dictionary<string,object> Json(string url){
   using(var dest=new MemoryStream()){
    Transfer(new Uri(url),dest,1024*1024,false);
-   return new JavaScriptSerializer{MaxJsonLength=1024*1024,RecursionLimit=20}.Deserialize<Dictionary<string,object>>(Encoding.UTF8.GetString(dest.ToArray()));
+   var value=new JavaScriptSerializer{MaxJsonLength=1024*1024,RecursionLimit=20}.Deserialize<Dictionary<string,object>>(Encoding.UTF8.GetString(dest.ToArray()));
+   if(value==null)throw new InvalidDataException("Invalid GitHub response.");
+   return value;
   }
  }
  static long Id(Dictionary<string,object> item){
@@ -31,11 +33,13 @@ internal sealed class VaultGitHubFeed {
   return result;
  }
  internal static long[] SelectAssets(Dictionary<string,object> release){
-  if(!Object.Equals(release["draft"],false)||!Object.Equals(release["prerelease"],false))throw new InvalidDataException("Not a stable release.");
+  if(release==null||!Object.Equals(release["draft"],false)||!Object.Equals(release["prerelease"],false))throw new InvalidDataException("Not a stable release.");
   var assets=release["assets"] as System.Collections.IList;
   if(assets==null||assets.Count>128)throw new InvalidDataException("Invalid release assets.");
   long manifestId=0, archiveId=0;
-  foreach(Dictionary<string,object> a in assets){
+  foreach(object item in assets){
+   var a=item as Dictionary<string,object>;
+   if(a==null)throw new InvalidDataException("Invalid release asset.");
    if(Object.Equals(a["name"],ManifestName)){
     if(manifestId!=0)throw new InvalidDataException("Duplicate update manifest.");manifestId=Id(a);
    }else if(Object.Equals(a["name"],PayloadName)){
@@ -46,7 +50,7 @@ internal sealed class VaultGitHubFeed {
   return new[]{manifestId,archiveId};
  }
  Uri Asset(long id){return new Uri(root+"/releases/assets/"+id.ToString(CultureInfo.InvariantCulture));}
- bool IsPublicRepository(Dictionary<string,object> repo){return Id(repo)==repoId&&Object.Equals(repo["private"],false);}
+ bool IsPublicRepository(Dictionary<string,object> repo){return repo!=null&&Id(repo)==repoId&&Object.Equals(repo["private"],false);}
  internal byte[] FetchEnvelope(){
   var repo=Json(root);
   if(!IsPublicRepository(repo))throw new IOException("Repository identity or access changed.");
@@ -63,7 +67,7 @@ internal sealed class VaultGitHubFeed {
  }
  HttpWebRequest Request(Uri uri,bool api,bool artifact){
   var request=(HttpWebRequest)WebRequest.Create(uri);
-  request.AllowAutoRedirect=false;request.UseDefaultCredentials=false;request.Credentials=null;
+  request.AllowAutoRedirect=false;request.UseDefaultCredentials=false;request.Credentials=null;request.PreAuthenticate=false;
   request.UserAgent="SubVault-Update";request.Timeout=7000;request.ReadWriteTimeout=5000;
   request.Accept=artifact?"application/octet-stream":"application/vnd.github+json";
   if(api){

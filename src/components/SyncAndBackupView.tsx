@@ -284,7 +284,7 @@ export const SyncAndBackupView: React.FC<SyncAndBackupViewProps> = ({
       </p>
       <ActionSection native={hello.native} label="Auto-lock & memory">
       <div className="grid gap-5 lg:grid-cols-2">
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#1E293B]">
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#111923]">
           <div className="flex items-center gap-2 text-base font-semibold text-slate-900 dark:text-white">
             <Fingerprint className="h-5 w-5 text-teal-500" />
             <span>{hello.native ? (hello.enabled ? 'Windows Hello & Auto-Lock' : 'Auto-Lock') : 'Biometric Unlock & Auto-Lock'}</span>
@@ -375,7 +375,7 @@ export const SyncAndBackupView: React.FC<SyncAndBackupViewProps> = ({
           </div>
         </section>
 
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#1E293B]">
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#111923]">
           <div className="flex items-center gap-2 text-base font-semibold text-slate-900 dark:text-white">
             <RefreshCw className="h-5 w-5 text-teal-500" />
             <span>Memory Check-In &amp; Personal Cue</span>
@@ -440,7 +440,7 @@ export const SyncAndBackupView: React.FC<SyncAndBackupViewProps> = ({
 
       </ActionSection>
       <ActionSection native={hello.native} label="Backup & recovery">
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#1E293B]">
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#111923]">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-base font-semibold text-slate-900 dark:text-white">
             <FileKey2 className="h-5 w-5 text-teal-500" />

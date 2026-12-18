@@ -1,29 +1,155 @@
 @import "tailwindcss";
 @theme {
-  --color-teal-50: #f5efff;
-  --color-teal-100: #eadeff;
-  --color-teal-200: #dac2ff;
-  --color-teal-300: #c5a1f6;
-  --color-teal-400: #b58bea;
-  --color-teal-500: #9c6edb;
-  --color-teal-600: #7440af;
-  --color-teal-700: #5f348e;
-  --color-teal-800: #4a2a70;
-  --color-teal-900: #392257;
-  --color-teal-950: #281838;
-  --color-slate-950: #100e15;
-  --color-slate-900: #191420;
-  --color-slate-800: #30263d;
-  --color-slate-700: #493853;
+  /* Sub Search unified brand palette: navy surfaces + "bright" light-blue accent. */
+  --color-teal-50: #f4faff;
+  --color-teal-100: #e9f5fe;
+  --color-teal-200: #d6ecfc;
+  --color-teal-300: #c4e4fb;
+  --color-teal-400: #afd6f4; /* Sub Search --bright */
+  --color-teal-500: #7db3dd;
+  --color-teal-600: #3f88c2;
+  --color-teal-700: #2f6ea6;
+  --color-teal-800: #265b8c;
+  --color-teal-900: #1c4366;
+  --color-teal-950: #122c44;
+
+  --color-slate-950: #0b0e14; /* Sub Search Graphite DEFAULT_TINT */
+  --color-slate-900: #111923;
+  --color-slate-800: #1a2635;
+  --color-slate-700: #273344;
+
+  /* Sub Search typography: Segoe UI Variable, weights 400–600. */
+  --font-sans: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "Cascadia Mono", "Consolas", ui-monospace, SFMono-Regular, monospace;
+
+  /* Sharp square UI: Sub Search forces border-radius 0 across all chrome. */
+  --radius: 0px;
+  --radius-xs: 0px;
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+  --radius-2xl: 0px;
+  --radius-3xl: 0px;
+  --radius-4xl: 0px;
 }
+
+/* Sub Search grayish frosted glass & tinted theme tokens */
+:root,
+:root[data-tint="neutral"] {
+  --sv-bg:
+    radial-gradient(ellipse at 85% -20%, rgba(148, 163, 184, 0.16), transparent 65%),
+    radial-gradient(ellipse at 20% 110%, rgba(100, 116, 139, 0.14), transparent 60%),
+    linear-gradient(135deg, rgba(28, 32, 38, 0.94), rgba(18, 21, 26, 0.96));
+  --sv-panel: rgba(186, 198, 212, 0.055);
+  --sv-panel-strong: rgba(28, 33, 40, 0.72);
+  --sv-border: rgba(204, 214, 224, 0.13);
+  --sv-field: rgba(10, 13, 18, 0.48);
+  --sv-hover: rgba(226, 232, 240, 0.08);
+  --sv-accent: #cbd5e1;
+  --sv-text: #eef2f6;
+  --sv-muted: #9aa6b4;
+}
+
+:root[data-tint="slate"] {
+  --sv-bg:
+    radial-gradient(ellipse at 86% -28%, rgba(102, 135, 171, 0.24), transparent 70%),
+    radial-gradient(ellipse at 26% 108%, rgba(57, 88, 94, 0.18), transparent 60%),
+    linear-gradient(128deg, rgba(19, 31, 44, 0.94), rgba(11, 17, 24, 0.96));
+  --sv-panel: rgba(186, 205, 227, 0.055);
+  --sv-panel-strong: rgba(19, 29, 41, 0.72);
+  --sv-border: rgba(198, 214, 229, 0.13);
+  --sv-field: rgba(3, 10, 16, 0.48);
+  --sv-hover: rgba(211, 230, 255, 0.075);
+  --sv-accent: #afd6f4;
+  --sv-text: #eff4fb;
+  --sv-muted: #abbaca;
+}
+
+:root[data-tint="graphite"] {
+  --sv-bg:
+    radial-gradient(ellipse at 80% -20%, rgba(115, 115, 122, 0.12), transparent 62%),
+    linear-gradient(145deg, rgba(20, 21, 24, 0.96), rgba(11, 12, 15, 0.98));
+  --sv-panel: rgba(212, 212, 216, 0.045);
+  --sv-panel-strong: rgba(22, 23, 27, 0.78);
+  --sv-border: rgba(212, 212, 216, 0.12);
+  --sv-field: rgba(8, 9, 11, 0.56);
+  --sv-hover: rgba(244, 244, 245, 0.07);
+  --sv-accent: #d4d4d8;
+  --sv-text: #f4f4f5;
+  --sv-muted: #a1a1aa;
+}
+
+:root[data-tint="ice"] {
+  --sv-bg:
+    radial-gradient(ellipse at 85% -15%, rgba(186, 214, 242, 0.35), transparent 68%),
+    radial-gradient(ellipse at 15% 110%, rgba(203, 213, 225, 0.32), transparent 60%),
+    linear-gradient(135deg, rgba(226, 232, 240, 0.92), rgba(203, 213, 225, 0.94));
+  --sv-panel: rgba(255, 255, 255, 0.52);
+  --sv-panel-strong: rgba(241, 245, 249, 0.74);
+  --sv-border: rgba(30, 41, 59, 0.14);
+  --sv-field: rgba(255, 255, 255, 0.62);
+  --sv-hover: rgba(15, 23, 42, 0.07);
+  --sv-accent: #2f6ea6;
+  --sv-text: #0f172a;
+  --sv-muted: #475569;
+}
+
+.dark body,
+:root[data-tint="ice"] body {
+  background: var(--sv-bg) !important;
+  color: var(--sv-text);
+}
+
+.dark .vault-lock-card,
+.dark .vault-action,
+.dark aside,
+.dark header,
+:root[data-tint="ice"] .vault-lock-card,
+:root[data-tint="ice"] .vault-action,
+:root[data-tint="ice"] aside,
+:root[data-tint="ice"] header {
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+}
+
+.dark .vault-lock-card,
+.dark .vault-action {
+  background: var(--sv-panel-strong) !important;
+  border-color: var(--sv-border) !important;
+}
+
+.dark aside {
+  background: var(--sv-panel) !important;
+  border-color: var(--sv-border) !important;
+}
+
+.dark header,
+.dark .vault-compact-header {
+  background: var(--sv-panel-strong) !important;
+  border-color: var(--sv-border) !important;
+}
+
+:root[data-tint="ice"] .vault-lock-card,
+:root[data-tint="ice"] .vault-action,
+:root[data-tint="ice"] aside,
+:root[data-tint="ice"] header {
+  background: var(--sv-panel-strong) !important;
+  border-color: var(--sv-border) !important;
+}
+
+/* Force crisp square corners across frosted chrome */
+.vault-lock-card,
+.vault-action,
+.vault-empty,
+.vault-import-panel,
+.vault-qr-card {
+  border-radius: 0 !important;
+}
+
 @custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
-  :root {
-    --font-sans: "Plus Jakarta Sans", "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
-    --font-mono: "JetBrains Mono", "Cascadia Mono", "SF Mono", ui-monospace, SFMono-Regular, monospace;
-  }
-
   html {
     font-family: var(--font-sans);
     scroll-behavior: smooth;

@@ -16,7 +16,8 @@ internal static class VaultUpdateRuntime {
  internal const string AppMutex="Local\\SubVaultPublicNativeRelease";
  internal const string UpdateMutex="Local\\SubVaultPublicReleaseWorker";
  internal static string Local {get{return Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);}}
- internal static string Programs {get{return Path.Combine(Local,"SubVaultPublic","Programs");}}
+ internal static string Shared {get{return Path.Combine(Local,"SubVaultPublic");}}
+ internal static string Programs {get{return Path.Combine(Shared,"Programs");}}
  internal static string AppPath {get{return Path.Combine(Programs,"SubVault","SubVault.exe");}}
  internal static string WorkerPath {get{return Path.Combine(Programs,"SubVaultUpdater","SubVaultUpdater.exe");}}
  internal static string State {get{return Path.Combine(Local,"SubVaultPublic","Updates");}}
@@ -48,7 +49,19 @@ internal static class VaultUpdateRuntime {
   using(var proc=StartVerifiedWorker(""))
    return proc==null?3:0;
  }
+ internal static void EnsureState(){
+  RequirePlain(Shared,true);RequirePlain(Programs,true);
+  if(!Directory.Exists(State)){
+   if(File.Exists(State))throw new IOException("Invalid update state path.");
+   Directory.CreateDirectory(State);
+  }
+  RequirePlain(State,true);
+ }
  internal static void ClearPendingPackage(){
+  if(!Directory.Exists(State)){
+   if(File.Exists(State))throw new IOException("Invalid update state path.");
+   return;
+  }
   RequirePlain(State,true);
   foreach(string name in new[]{"next.zip","next.manifest"}){
    string p=Path.Combine(State,name);
@@ -56,10 +69,10 @@ internal static class VaultUpdateRuntime {
   }
  }
  internal static Task<bool> CheckAsync(Form owner,Action quit){
-  if(!IsConfigured||!String.Equals(Application.ExecutablePath,AppPath,StringComparison.OrdinalIgnoreCase)||!VerifyHelper())return Task.FromResult(false);
+  if(!IsConfigured||HasPendingJournal()||!String.Equals(Application.ExecutablePath,AppPath,StringComparison.OrdinalIgnoreCase)||!VerifyHelper())return Task.FromResult(false);
   VaultGitHubFeed feed;
   try{
-   RequirePlain(Programs,true);
+   RequirePlain(Shared,true);RequirePlain(Programs,true);
    RequirePlain(Path.GetDirectoryName(AppPath),true);RequirePlain(AppPath,false);
    RequirePlain(Path.GetDirectoryName(WorkerPath),true);RequirePlain(WorkerPath,false);
    feed=new VaultGitHubFeed(Owner,Repository,RepositoryId,PublicKey);
@@ -71,6 +84,7 @@ internal static class VaultUpdateRuntime {
   }),async release=>{
    string incoming=Path.Combine(State,"next.zip"), metadata=Path.Combine(State,"next.manifest");
    if(HasPendingJournal())throw new IOException("Previous update requires recovery.");
+   EnsureState();
    ClearPendingPackage();
    bool zipOwned=false, manifestOwned=false, handedOff=false;
    try{

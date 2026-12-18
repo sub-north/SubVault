@@ -98,13 +98,13 @@ export const AuthenticatorView: React.FC<AuthenticatorViewProps> = ({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Filter 2FA codes by service, email, or folder..."
-            className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white pl-10 pr-4 text-sm text-slate-900 placeholder:text-slate-400 focus:border-teal-500 focus:outline-none dark:border-slate-800 dark:bg-[#1E293B] dark:text-white"
+            className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white pl-10 pr-4 text-sm text-slate-900 placeholder:text-slate-400 focus:border-teal-500 focus:outline-none dark:border-slate-800 dark:bg-[#111923] dark:text-white"
           />
         </div>
       )}
 
       {filtered.length === 0 ? (
-        <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center dark:border-slate-800 dark:bg-[#1E293B]">
+        <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center dark:border-slate-800 dark:bg-[#111923]">
           <ShieldCheck className="mx-auto h-10 w-10 text-teal-500" />
           <h2 className="mt-3 text-lg font-semibold text-slate-900 dark:text-white">
             {totpEntries.length === 0 ? 'No 2FA Accounts Added Yet' : 'No matching 2FA accounts'}
@@ -135,7 +135,7 @@ export const AuthenticatorView: React.FC<AuthenticatorViewProps> = ({
             return (
               <div
                 key={entry.id}
-                className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 transition-colors hover:border-teal-500/50 dark:border-slate-800 dark:bg-[#1E293B]"
+                className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 transition-colors hover:border-teal-500/50 dark:border-slate-800 dark:bg-[#111923]"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">

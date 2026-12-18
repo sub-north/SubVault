@@ -294,7 +294,7 @@ export const VaultLockScreen: React.FC<VaultLockScreenProps> = ({
   };
 
   return (
-    <div className="vault-lock min-h-screen bg-slate-50 text-slate-900 dark:bg-[#100E15] dark:text-slate-100 flex flex-col">
+    <div className="vault-lock min-h-screen bg-slate-50 text-slate-900 dark:bg-[#0b0e14] dark:text-slate-100 flex flex-col">
       {/* Clean Top Bar */}
       <header className="flex items-center justify-between gap-4 border-b border-slate-200 px-5 py-4 dark:border-slate-800/80">
         <div className="flex items-center gap-2.5 text-lg font-semibold tracking-tight whitespace-nowrap shrink-0">
@@ -325,13 +325,13 @@ export const VaultLockScreen: React.FC<VaultLockScreenProps> = ({
               <p>Enter the original backup passphrase. Device trust and biometrics are not imported. Verify your recovery key afterwards.</p>
               {error && <p role="alert">{error}</p>}
               <input type="password" aria-label="Backup passphrase" autoComplete="off" required
-                className="w-full rounded-lg p-3 dark:bg-[#100E15]" value={restorePass}
+                className="w-full rounded-lg p-3 dark:bg-[#0b0e14]" value={restorePass}
                 onChange={e=>setRestorePass(e.target.value)} />
-              <button type="submit" className="rounded-lg bg-purple-700 px-3 py-2 text-white" disabled={busy || !restorePass}>Verify and restore</button>
+              <button type="submit" className="rounded-lg bg-teal-600 px-3 py-2 text-white" disabled={busy || !restorePass}>Verify and restore</button>
               <button type="button" className="ml-2" disabled={busy} onClick={()=>{setPendingRestore(null);setRestorePass('');setError(null);}}>Cancel</button>
             </form>
           ) : pendingSetup ? (
-            <div className="vault-lock-card rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-[#191420] sm:p-8">
+            <div className="vault-lock-card rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-[#111923] sm:p-8">
               <div className="flex items-center gap-3 text-teal-600 dark:text-teal-400">
                 <KeyRound className="h-6 w-6" />
                 <h1 className="text-xl font-semibold text-slate-900 dark:text-white">
@@ -399,7 +399,7 @@ export const VaultLockScreen: React.FC<VaultLockScreenProps> = ({
             </div>
           ) : existingEnvelope ? (
             /* Returning User: Calm Lock Screen */
-            <div className="vault-lock-card rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-[#191420] sm:p-8">
+            <div className="vault-lock-card rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-[#111923] sm:p-8">
               <div className="flex items-center gap-3">
                 <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-teal-500/15 text-teal-600 dark:text-teal-400">
                   <Lock className="h-5 w-5" />
@@ -587,7 +587,7 @@ export const VaultLockScreen: React.FC<VaultLockScreenProps> = ({
             </div>
           ) : (
             /* First-Run Vault Creation */
-            <div className="vault-lock-card rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-[#191420] sm:p-8">
+            <div className="vault-lock-card rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-[#111923] sm:p-8">
               <div>
                 <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white text-balance">
                   Create Your 100% Local Vault

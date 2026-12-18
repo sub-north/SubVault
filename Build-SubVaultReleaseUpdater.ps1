@@ -9,8 +9,14 @@ param(
  [ValidatePattern('^[A-Fa-f0-9]{64}$')][string]$StableHelperSha
 )
 $ErrorActionPreference='Stop'
+function Replace-Once([string]$text,[string]$old,[string]$new,[string]$label){
+ $first=$text.IndexOf($old,[StringComparison]::Ordinal)
+ if($first -lt 0 -or $text.IndexOf($old,$first+$old.Length,[StringComparison]::Ordinal) -ge 0){throw "Missing or ambiguous $label placeholder in VaultUpdateRuntime.cs."}
+ return $text.Substring(0,$first)+$new+$text.Substring($first+$old.Length)
+}
 $base=(Resolve-Path -LiteralPath $FrontendPayload).Path
 if(!$base.StartsWith($PSScriptRoot+'\', [StringComparison]::OrdinalIgnoreCase)){throw 'Use the reviewed app staging tree'}
+if(((Get-Item -LiteralPath $base).Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0){throw 'Use a plain reviewed app staging tree'}
 $stage=Join-Path $PSScriptRoot ('release-native-updater-'+[Guid]::NewGuid().ToString('N').Substring(0,8))
 $app=Join-Path $stage 'payload';$helper=Join-Path $stage 'helper'
 New-Item -ItemType Directory -Path $app,$helper|Out-Null
@@ -32,13 +38,12 @@ $runtime=Get-Content -LiteralPath (Join-Path $PSScriptRoot 'VaultUpdateRuntime.c
 if($PublicOwner -or $PublicRepository -or $PublicRepositoryId -or $PublicKeyXml){
  if(!$PublicOwner -or !$PublicRepository -or !$PublicRepositoryId -or !$PublicKeyXml){throw 'Configure public repository, immutable numeric identity, and public verification key together.'}
  if($PublicRepositoryId -eq 1499840621 -or ($PublicOwner -eq 'sub-north' -and $PublicRepository -eq 'subvault-releases')){throw 'Do not point this public candidate at the private Vault feed.'}
- $runtime=$runtime.Replace('Owner="", Repository=""; internal static readonly long RepositoryId=0;',
-  ('Owner="'+$PublicOwner+'", Repository="'+$PublicRepository+'"; internal static readonly long RepositoryId='+$PublicRepositoryId.ToString([Globalization.CultureInfo]::InvariantCulture)+';'))
+ $runtime=Replace-Once $runtime 'Owner="", Repository=""; internal static readonly long RepositoryId=0;' ('Owner="'+$PublicOwner+'", Repository="'+$PublicRepository+'"; internal static readonly long RepositoryId='+$PublicRepositoryId.ToString([Globalization.CultureInfo]::InvariantCulture)+';') 'repository'
  $xml=[IO.File]::ReadAllText((Resolve-Path -LiteralPath $PublicKeyXml).Path).Trim()
  if($xml -cnotmatch '^<RSAKeyValue><Modulus>[A-Za-z0-9+/=]+</Modulus><Exponent>[A-Za-z0-9+/=]+</Exponent></RSAKeyValue>$'){throw 'Expected compact RSA public XML only.'}
  $rsa=[Security.Cryptography.RSACryptoServiceProvider]::new()
  try{$rsa.PersistKeyInCsp=$false;$rsa.FromXmlString($xml);if(!$rsa.PublicOnly -or $rsa.KeySize -lt 3072){throw 'Expected RSA-3072 or stronger public key.'}}finally{$rsa.Dispose()}
- $runtime=$runtime.Replace('PublicKey="";','PublicKey="'+$xml+'";')
+ $runtime=Replace-Once $runtime 'PublicKey="";' ('PublicKey="'+$xml+'";') 'public key'
 }
 $runtimePath=Join-Path $stage 'VaultUpdateRuntime.release.cs'
 Set-Content -LiteralPath $runtimePath -Value $runtime -Encoding ascii
@@ -55,8 +60,9 @@ try {
   if($LASTEXITCODE){throw 'Updater compilation failed.'}
  }
  $workerHash=(Get-FileHash -LiteralPath $workerPath).Hash
- Set-Content -LiteralPath $runtimePath -Value $runtime.Replace('HelperSha256="";','HelperSha256="'+$workerHash+'";') -Encoding ascii
- & $csc /nologo /target:winexe /platform:x64 /define:SUBVAULT_PRODUCTION "/out:$app\SubVault.exe" "/win32icon:$app\site\subvault-brand.ico" "/reference:$app\Microsoft.Web.WebView2.Core.dll" "/reference:$app\Microsoft.Web.WebView2.WinForms.dll" /reference:System.Drawing.dll NativeVault.cs @shared
+ $runtimeWithHash=Replace-Once $runtime 'HelperSha256="";' ('HelperSha256="'+$workerHash+'";') 'helper hash'
+ Set-Content -LiteralPath $runtimePath -Value $runtimeWithHash -Encoding ascii
+ & $csc /nologo /target:winexe /platform:x64 /define:SUBVAULT_PRODUCTION "/out:$app\SubVault.exe" "/win32icon:$app\site\subvault-brand.ico" "/reference:$app\Microsoft.Web.WebView2.Core.dll" "/reference:$app\Microsoft.Web.WebView2.WinForms.dll" /reference:System.Drawing.dll NativeVault.cs AutofillPair.cs AutofillBridge.cs @shared
  if($LASTEXITCODE){throw 'Application compilation failed.'}
  $probe=Start-Process -FilePath "$app\SubVault.exe" -ArgumentList '--update-health' -WorkingDirectory $app -WindowStyle Hidden -PassThru
  if(!$probe.WaitForExit(30000) -or $probe.ExitCode -ne 0){throw 'Disposable native startup probe failed.'}
